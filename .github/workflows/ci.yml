@@ -1,0 +1,138 @@
+name: MythOS CI
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - 'projects/mythos-reality-check/**'
+  pull_request:
+    branches: [ main, develop ]
+    paths:
+      - 'projects/mythos-reality-check/**'
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: projects/mythos-reality-check
+
+jobs:
+  lint:
+    name: Lint and Type Check
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: projects/mythos-reality-check/requirements.txt
+      
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      
+      - name: Check formatting with black
+        run: black --check src tests
+      
+      - name: Check import sorting with isort
+        run: isort --check-only src tests
+      
+      - name: Lint with flake8
+        run: flake8 src tests --max-line-length=100 --ignore=E501,W503
+      
+      - name: Type check with mypy
+        run: mypy src --ignore-missing-imports
+
+  test:
+    name: Test Python ${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ['3.11', '3.12']
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: 'pip'
+          cache-dependency-path: projects/mythos-reality-check/requirements.txt
+      
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      
+      - name: Run tests with coverage
+        run: pytest --cov=src --cov-report=xml --cov-report=term-missing -v
+      
+      - name: Upload coverage to Codecov
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.11'
+        uses: codecov/codecov-action@v3
+        with:
+          file: projects/mythos-reality-check/coverage.xml
+          flags: unittests
+          name: mythos-coverage
+          fail_ci_if_error: false
+
+  integration:
+    name: Integration Tests
+    runs-on: ubuntu-latest
+    needs: test
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: projects/mythos-reality-check/requirements.txt
+      
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      
+      - name: Run CLI smoke test
+        run: |
+          python run.py -c "status"
+          python run.py -c "about"
+          python run.py -c "help"
+      
+      - name: Run with reproducible seed
+        run: |
+          python run.py --seed 42 -c "status"
+          python run.py --seed 42 -c "spawn test_task"
+
+  coverage-check:
+    name: Coverage Threshold Check
+    runs-on: ubuntu-latest
+    needs: test
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: projects/mythos-reality-check/requirements.txt
+      
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      
+      - name: Check coverage threshold (75%)
+        run: pytest --cov=src --cov-fail-under=75
