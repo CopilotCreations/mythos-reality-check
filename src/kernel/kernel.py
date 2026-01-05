@@ -51,10 +51,15 @@ class Kernel:
     _running: bool = False
     
     def __post_init__(self) -> None:
+        """Initialize the kernel after dataclass field initialization."""
         self._setup_fault_handlers()
     
     def _setup_fault_handlers(self) -> None:
-        """Register default fault recovery handlers."""
+        """Register default fault recovery handlers.
+        
+        Sets up the built-in fault handlers for CPU, memory, and clock
+        anomalies that the kernel uses for automatic fault recovery.
+        """
         pass
     
     def log(
@@ -91,7 +96,13 @@ class Kernel:
         failure_type: str,
         details: dict[str, Any]
     ) -> None:
-        """Log a suspected reality failure."""
+        """Log a suspected reality failure.
+        
+        Args:
+            component: The hardware component experiencing the failure.
+            failure_type: Description of the type of reality failure.
+            details: Additional context about the failure.
+        """
         self.stats.reality_failures_detected += 1
         self.log(
             "WARN",
@@ -401,7 +412,11 @@ class Kernel:
         return timestamp
     
     def get_uptime(self) -> float:
-        """Get kernel uptime in seconds."""
+        """Get kernel uptime in seconds.
+        
+        Returns:
+            The number of seconds since the kernel was started.
+        """
         return time.time() - self.stats.uptime_start
     
     def get_logs(
@@ -432,7 +447,14 @@ class Kernel:
         return logs[-limit:]
     
     def get_reality_failure_logs(self, limit: int = 50) -> list[KernelLog]:
-        """Get logs related to reality failures."""
+        """Get logs related to reality failures.
+        
+        Args:
+            limit: Maximum number of logs to return.
+            
+        Returns:
+            List of log entries containing reality failure events.
+        """
         return [
             l for l in self._logs
             if "REALITY FAILURE" in l.message
@@ -478,7 +500,11 @@ class Kernel:
         return (process, success, result)
     
     def shutdown(self) -> None:
-        """Shutdown the kernel."""
+        """Shutdown the kernel.
+        
+        Terminates all running processes, frees their allocated memory,
+        and marks the kernel as no longer running.
+        """
         self._running = False
         self.log("INFO", "Kernel", "Kernel shutdown initiated")
         

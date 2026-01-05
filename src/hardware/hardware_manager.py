@@ -20,7 +20,12 @@ class HardwareManager:
     clock: DriftingClock = field(default_factory=DriftingClock)
     
     def set_seed(self, seed: int) -> None:
-        """Set random seeds for all hardware components for reproducible behavior."""
+        """Set random seeds for all hardware components for reproducible behavior.
+
+        Args:
+            seed: The base seed value. CPU uses seed, memory uses seed+1,
+                clock uses seed+2.
+        """
         self.cpu.set_seed(seed)
         self.memory.set_seed(seed + 1)
         self.clock.set_seed(seed + 2)
@@ -58,15 +63,26 @@ class HardwareManager:
         }
     
     def reset_all_stats(self) -> None:
-        """Reset statistics on all hardware components."""
+        """Reset statistics on all hardware components.
+
+        Clears instruction counts, failure counts, and other metrics
+        tracked by CPU, memory, and clock subsystems.
+        """
         self.cpu.reset_stats()
         self.memory.reset_stats()
         self.clock.reset_stats()
     
     def recalibrate_clock(self) -> None:
-        """Recalibrate the system clock."""
+        """Recalibrate the system clock.
+
+        Resets drift and synchronizes the virtual clock to reduce
+        time anomalies.
+        """
         self.clock.recalibrate()
     
     def clear_memory(self) -> None:
-        """Clear all memory contents."""
+        """Clear all memory contents.
+
+        Removes all stored data from the virtual memory subsystem.
+        """
         self.memory.clear()

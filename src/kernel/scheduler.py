@@ -53,7 +53,11 @@ class Scheduler:
             self._enqueue_ready(process)
     
     def _enqueue_ready(self, process: Process) -> None:
-        """Add process to ready queue with priority ordering."""
+        """Add process to ready queue with priority ordering.
+        
+        Args:
+            process: The process to add to the ready queue.
+        """
         priority = -process.priority
         self._sequence += 1
         heapq.heappush(self._ready_queue, (priority, str(self._sequence), process))
@@ -116,7 +120,11 @@ class Scheduler:
         return process
     
     def yield_current(self) -> None:
-        """Yield execution from the current process."""
+        """Yield execution from the current process.
+        
+        Moves the current running process back to the ready queue and
+        clears the current process reference.
+        """
         if self._current_process:
             if self._current_process.state == ProcessState.RUNNING:
                 self._current_process.state = ProcessState.READY
@@ -124,7 +132,11 @@ class Scheduler:
             self._current_process = None
     
     def block_current(self) -> None:
-        """Block the current process (waiting for I/O)."""
+        """Block the current process for I/O.
+        
+        Moves the current process to the waiting queue and clears
+        the current process reference.
+        """
         if self._current_process:
             self._current_process.set_waiting()
             self._waiting_queue[self._current_process.pid] = self._current_process
@@ -163,7 +175,11 @@ class Scheduler:
             self._current_process = None
     
     def _check_sleeping_processes(self) -> None:
-        """Wake up processes whose sleep time has elapsed."""
+        """Wake up processes whose sleep time has elapsed.
+        
+        Checks all sleeping processes against the current time and moves
+        any whose wake time has passed back to the ready queue.
+        """
         import time
         current_time = time.time()
         
@@ -178,7 +194,11 @@ class Scheduler:
             self._enqueue_ready(process)
     
     def _prevent_starvation(self) -> None:
-        """Boost priority of processes that have been waiting too long."""
+        """Boost priority of processes that have been waiting too long.
+        
+        Increments wait counters for all processes and boosts the priority
+        of any process that has exceeded max_priority_boost_cycles.
+        """
         for pid, count in self._priority_counter.items():
             if count >= self.max_priority_boost_cycles:
                 process = self._all_processes.get(pid)
@@ -199,31 +219,63 @@ class Scheduler:
             self._priority_counter[pid] += 1
     
     def get_process(self, pid: str) -> Optional[Process]:
-        """Get a process by PID."""
+        """Get a process by PID.
+        
+        Args:
+            pid: The process ID to look up.
+            
+        Returns:
+            The process if found, None otherwise.
+        """
         return self._all_processes.get(pid)
     
     def get_current_process(self) -> Optional[Process]:
-        """Get the currently running process."""
+        """Get the currently running process.
+        
+        Returns:
+            The currently running process, or None if no process is running.
+        """
         return self._current_process
     
     def get_all_processes(self) -> list[Process]:
-        """Get all processes in the scheduler."""
+        """Get all processes in the scheduler.
+        
+        Returns:
+            A list of all processes managed by the scheduler.
+        """
         return list(self._all_processes.values())
     
     def get_ready_count(self) -> int:
-        """Get the number of ready processes."""
+        """Get the number of ready processes.
+        
+        Returns:
+            The count of processes in the READY state.
+        """
         return len([p for p in self._all_processes.values() if p.state == ProcessState.READY])
     
     def get_waiting_count(self) -> int:
-        """Get the number of waiting processes."""
+        """Get the number of waiting processes.
+        
+        Returns:
+            The count of processes in the waiting queue.
+        """
         return len(self._waiting_queue)
     
     def get_sleeping_count(self) -> int:
-        """Get the number of sleeping processes."""
+        """Get the number of sleeping processes.
+        
+        Returns:
+            The count of processes in the sleeping queue.
+        """
         return len(self._sleeping_queue)
     
     def get_status_report(self) -> dict[str, Any]:
-        """Generate a status report for the scheduler."""
+        """Generate a status report for the scheduler.
+        
+        Returns:
+            A dictionary containing scheduler statistics including total
+            processes, processes by state, queue sizes, and performance metrics.
+        """
         state_counts = {}
         for state in ProcessState:
             state_counts[state.value] = sum(

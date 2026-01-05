@@ -27,11 +27,18 @@ class MythOSShell:
     _max_history: int = 1000
     
     def __post_init__(self) -> None:
+        """Initialize the shell after dataclass fields are set.
+        
+        Sets up the syscall interface and registers built-in commands.
+        """
         self.syscalls = SyscallInterface(kernel=self.kernel)
         self.commands = create_builtin_commands(self)
     
     def print_banner(self) -> None:
-        """Print the MythOS welcome banner."""
+        """Print the MythOS welcome banner.
+        
+        Displays the ASCII art logo and introductory message to stdout.
+        """
         banner = """
 ╔═══════════════════════════════════════════════════════════════╗
 ║                                                               ║
@@ -89,7 +96,12 @@ Type 'help' for available commands, 'about' for system information.
         return f"Unknown command: {command}. Type 'help' for available commands."
     
     def run_interactive(self) -> None:
-        """Run the shell in interactive mode."""
+        """Run the shell in interactive mode.
+        
+        Starts the main REPL loop, reading commands from stdin and
+        executing them until the user exits. Handles keyboard interrupts
+        and EOF gracefully. Shuts down the kernel on exit.
+        """
         self.running = True
         self.print_banner()
         
@@ -150,5 +162,12 @@ Type 'help' for available commands, 'about' for system information.
         return outputs
     
     def get_history(self, limit: int = 50) -> list[str]:
-        """Get command history."""
+        """Get command history.
+        
+        Args:
+            limit: Maximum number of history entries to return.
+            
+        Returns:
+            List of the most recent command strings, up to the limit.
+        """
         return self._history[-limit:]

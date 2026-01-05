@@ -52,18 +52,31 @@ class DriftingClock:
     _random: random.Random = field(default_factory=random.Random)
     
     def __post_init__(self) -> None:
+        """Initialize the clock's last reported time to the base time."""
         self._last_reported_time = self._base_time
     
     def set_seed(self, seed: int) -> None:
-        """Set random seed for reproducible behavior."""
+        """Set random seed for reproducible behavior.
+
+        Args:
+            seed: The seed value for the random number generator.
+        """
         self._random.seed(seed)
     
     def _should_have_anomaly(self) -> bool:
-        """Determine if an anomaly should occur."""
+        """Determine if an anomaly should occur.
+
+        Returns:
+            True if an anomaly should occur based on the configured rate.
+        """
         return self._random.random() < self.anomaly_rate
     
     def _get_anomaly_type(self) -> ClockAnomalyType:
-        """Determine what type of anomaly to produce."""
+        """Determine what type of anomaly to produce.
+
+        Returns:
+            The type of anomaly to apply (DRIFT, JUMP_FORWARD, JUMP_BACKWARD, or STUTTER).
+        """
         roll = self._random.random()
         if roll < 0.4:
             return ClockAnomalyType.DRIFT
@@ -75,11 +88,11 @@ class DriftingClock:
             return ClockAnomalyType.STUTTER
     
     def now(self) -> tuple[float, ClockAnomalyType]:
-        """
-        Get the current time, which may be affected by anomalies.
-        
+        """Get the current time, which may be affected by anomalies.
+
         Returns:
-            Tuple of (timestamp, anomaly_type)
+            tuple[float, ClockAnomalyType]: A tuple containing the reported
+                timestamp and the type of anomaly that occurred (if any).
         """
         self.stats.time_queries += 1
         
@@ -115,14 +128,13 @@ class DriftingClock:
         return (reported_time, anomaly_type)
     
     def get_monotonic(self) -> float:
-        """
-        Get a monotonically increasing time value.
-        
+        """Get a monotonically increasing time value.
+
         This attempts to provide a more stable time source, but may still
         be affected by drift.
-        
+
         Returns:
-            A timestamp that should always be >= previous values
+            float: A timestamp that should always be >= previous values.
         """
         current, _ = self.now()
         if current < self._last_reported_time:
@@ -130,16 +142,16 @@ class DriftingClock:
         return current
     
     def sleep(self, seconds: float) -> tuple[float, ClockAnomalyType]:
-        """
-        Sleep for approximately the specified duration.
-        
+        """Sleep for approximately the specified duration.
+
         The actual sleep duration may be affected by clock anomalies.
-        
+
         Args:
-            seconds: Desired sleep duration
-            
+            seconds: Desired sleep duration in seconds.
+
         Returns:
-            Tuple of (actual_sleep_duration, anomaly_type)
+            tuple[float, ClockAnomalyType]: A tuple containing the actual
+                sleep duration and the type of anomaly that occurred (if any).
         """
         start_time = time.time()
         anomaly_type = ClockAnomalyType.NONE
@@ -172,20 +184,24 @@ class DriftingClock:
         return (end_time - start_time, anomaly_type)
     
     def get_elapsed(self, start_time: float) -> float:
-        """
-        Calculate elapsed time since start_time.
-        
+        """Calculate elapsed time since start_time.
+
         Args:
-            start_time: The starting timestamp
-            
+            start_time: The starting timestamp.
+
         Returns:
-            Elapsed time in seconds (may be negative due to anomalies)
+            float: Elapsed time in seconds (may be negative due to anomalies).
         """
         current, _ = self.now()
         return current - start_time
     
     def get_health_report(self) -> dict[str, Any]:
-        """Generate a health report for the clock."""
+        """Generate a health report for the clock.
+
+        Returns:
+            dict[str, Any]: A dictionary containing clock health metrics including
+                time queries, anomaly counts, drift information, and status.
+        """
         return {
             "component": "Clock",
             "time_queries": self.stats.time_queries,
@@ -201,11 +217,15 @@ class DriftingClock:
         }
     
     def reset_stats(self) -> None:
-        """Reset clock statistics."""
+        """Reset clock statistics to initial values."""
         self.stats = ClockStats()
     
     def recalibrate(self) -> None:
-        """Attempt to recalibrate the clock (reset drift)."""
+        """Attempt to recalibrate the clock by resetting drift.
+
+        Resets accumulated drift to zero and updates the base time
+        to the current system time.
+        """
         self._accumulated_drift = 0.0
         self._base_time = time.time()
         self._last_reported_time = self._base_time

@@ -8,20 +8,34 @@ class TestUnreliableCPU:
     """Test cases for UnreliableCPU class."""
     
     def test_cpu_creation_default_values(self):
-        """Test CPU is created with correct default values."""
+        """Test CPU is created with correct default values.
+
+        Verifies that an UnreliableCPU instance created without arguments
+        has the expected default failure_rate, corruption_rate, and zeroed
+        instruction statistics.
+        """
         cpu = UnreliableCPU()
         assert cpu.failure_rate == 0.05
         assert cpu.corruption_rate == 0.02
         assert cpu.stats.instructions_executed == 0
     
     def test_cpu_creation_custom_values(self):
-        """Test CPU can be created with custom values."""
+        """Test CPU can be created with custom values.
+
+        Verifies that an UnreliableCPU instance can be initialized with
+        custom failure_rate and corruption_rate parameters.
+        """
         cpu = UnreliableCPU(failure_rate=0.1, corruption_rate=0.05)
         assert cpu.failure_rate == 0.1
         assert cpu.corruption_rate == 0.05
     
     def test_set_seed_reproducibility(self):
-        """Test that setting seed produces reproducible results."""
+        """Test that setting seed produces reproducible results.
+
+        Verifies that two CPUs initialized with the same seed produce
+        identical sequences of execution results, ensuring deterministic
+        behavior for testing purposes.
+        """
         cpu1 = UnreliableCPU(failure_rate=0.5)
         cpu1.set_seed(42)
         
@@ -34,7 +48,11 @@ class TestUnreliableCPU:
         assert results1 == results2
     
     def test_execute_success(self):
-        """Test successful execution with reliable CPU."""
+        """Test successful execution with reliable CPU.
+
+        Verifies that a CPU with zero failure and corruption rates
+        executes instructions successfully and updates statistics correctly.
+        """
         cpu = UnreliableCPU(failure_rate=0.0, corruption_rate=0.0)
         result_type, result = cpu.execute(lambda x, y: x + y, 2, 3)
         
@@ -44,7 +62,11 @@ class TestUnreliableCPU:
         assert cpu.stats.instructions_failed == 0
     
     def test_execute_with_kwargs(self):
-        """Test execution with keyword arguments."""
+        """Test execution with keyword arguments.
+
+        Verifies that the execute method correctly passes keyword
+        arguments to the target function.
+        """
         cpu = UnreliableCPU(failure_rate=0.0, corruption_rate=0.0)
         
         def func(a, b=10):
@@ -54,7 +76,12 @@ class TestUnreliableCPU:
         assert result == 25
     
     def test_execute_silent_failure(self):
-        """Test that silent failures are tracked."""
+        """Test that silent failures are tracked.
+
+        Verifies that when a CPU with 100% failure rate executes an
+        instruction, it returns a SILENT_FAILURE result and increments
+        the silent_failures counter.
+        """
         cpu = UnreliableCPU(failure_rate=1.0)  # Always fail
         result_type, result = cpu.execute(lambda: 42)
         
@@ -63,7 +90,12 @@ class TestUnreliableCPU:
         assert cpu.stats.silent_failures == 1
     
     def test_execute_handles_exception(self):
-        """Test that exceptions are handled as silent failures."""
+        """Test that exceptions are handled as silent failures.
+
+        Verifies that when the target function raises an exception,
+        the CPU treats it as a silent failure rather than propagating
+        the exception.
+        """
         cpu = UnreliableCPU(failure_rate=0.0, corruption_rate=0.0)
         
         def failing_func():
@@ -74,7 +106,11 @@ class TestUnreliableCPU:
         assert result is None
     
     def test_execute_with_retry_success(self):
-        """Test retry mechanism eventually succeeds."""
+        """Test retry mechanism eventually succeeds.
+
+        Verifies that execute_with_retry returns SUCCESS when the
+        underlying CPU reliably executes the instruction.
+        """
         cpu = UnreliableCPU(failure_rate=0.0, corruption_rate=0.0)
         result_type, result = cpu.execute_with_retry(lambda: 42, max_retries=3)
         
@@ -82,7 +118,11 @@ class TestUnreliableCPU:
         assert result == 42
     
     def test_execute_with_retry_all_fail(self):
-        """Test retry mechanism with all failures."""
+        """Test retry mechanism with all failures.
+
+        Verifies that when all retry attempts fail, the method returns
+        SILENT_FAILURE and the instruction count reflects all attempts.
+        """
         cpu = UnreliableCPU(failure_rate=1.0)
         result_type, result = cpu.execute_with_retry(lambda: 42, max_retries=3)
         
@@ -90,7 +130,11 @@ class TestUnreliableCPU:
         assert cpu.stats.instructions_executed == 3
     
     def test_corrupt_value_int(self):
-        """Test integer corruption via bit flip."""
+        """Test integer corruption via bit flip.
+
+        Verifies that _corrupt_value modifies an integer by flipping
+        a random bit, producing a different integer value.
+        """
         cpu = UnreliableCPU()
         cpu.set_seed(42)
         
@@ -101,7 +145,11 @@ class TestUnreliableCPU:
         assert isinstance(corrupted, int)
     
     def test_corrupt_value_float(self):
-        """Test float corruption."""
+        """Test float corruption.
+
+        Verifies that _corrupt_value modifies a float value within
+        a reasonable range (±10% of original value).
+        """
         cpu = UnreliableCPU()
         cpu.set_seed(42)
         
@@ -113,7 +161,11 @@ class TestUnreliableCPU:
         assert abs(corrupted - original) < 0.5  # Within ±10% range
     
     def test_corrupt_value_string(self):
-        """Test string corruption."""
+        """Test string corruption.
+
+        Verifies that _corrupt_value modifies a string by altering
+        a random character while preserving the original length.
+        """
         cpu = UnreliableCPU()
         cpu.set_seed(42)
         
@@ -125,7 +177,12 @@ class TestUnreliableCPU:
         assert len(corrupted) == len(original)
     
     def test_corrupt_value_bool(self):
-        """Test boolean corruption (inversion)."""
+        """Test boolean corruption (inversion).
+
+        Verifies that _corrupt_value handles boolean values. Since bool
+        is a subclass of int in Python, it may be corrupted via bit flip
+        rather than simple inversion.
+        """
         cpu = UnreliableCPU()
         
         # Bool is subclass of int in Python, so it may get bit-flipped instead
@@ -137,7 +194,11 @@ class TestUnreliableCPU:
         assert result_false != False or isinstance(result_false, int)
     
     def test_corrupt_value_bytes(self):
-        """Test bytes corruption."""
+        """Test bytes corruption.
+
+        Verifies that _corrupt_value modifies a bytes object by altering
+        a random byte while preserving the original length.
+        """
         cpu = UnreliableCPU()
         cpu.set_seed(42)
         
@@ -149,17 +210,30 @@ class TestUnreliableCPU:
         assert len(corrupted) == len(original)
     
     def test_corrupt_value_empty_string(self):
-        """Test empty string is not corrupted."""
+        """Test empty string is not corrupted.
+
+        Verifies that _corrupt_value returns an empty string unchanged
+        since there are no characters to corrupt.
+        """
         cpu = UnreliableCPU()
         assert cpu._corrupt_value("") == ""
     
     def test_corrupt_value_empty_bytes(self):
-        """Test empty bytes is not corrupted."""
+        """Test empty bytes is not corrupted.
+
+        Verifies that _corrupt_value returns empty bytes unchanged
+        since there are no bytes to corrupt.
+        """
         cpu = UnreliableCPU()
         assert cpu._corrupt_value(b"") == b""
     
     def test_get_health_report(self):
-        """Test health report generation."""
+        """Test health report generation.
+
+        Verifies that get_health_report returns a dictionary containing
+        the component name, execution statistics, configured failure rate,
+        and health status.
+        """
         cpu = UnreliableCPU()
         cpu.stats.instructions_executed = 100
         cpu.stats.instructions_failed = 5
@@ -173,7 +247,11 @@ class TestUnreliableCPU:
         assert "status" in report
     
     def test_health_report_degraded_status(self):
-        """Test health report shows degraded when failure rate is high."""
+        """Test health report shows degraded when failure rate is high.
+
+        Verifies that when the actual failure rate significantly exceeds
+        the configured rate, the health status is reported as degraded.
+        """
         cpu = UnreliableCPU(failure_rate=0.05)
         cpu.stats.instructions_executed = 100
         cpu.stats.instructions_failed = 20  # 20% actual vs 5% configured
@@ -182,7 +260,11 @@ class TestUnreliableCPU:
         assert report["status"] == "degraded"
     
     def test_reset_stats(self):
-        """Test statistics reset."""
+        """Test statistics reset.
+
+        Verifies that reset_stats clears all instruction counters
+        back to zero.
+        """
         cpu = UnreliableCPU()
         cpu.stats.instructions_executed = 100
         cpu.stats.instructions_failed = 10
@@ -193,11 +275,19 @@ class TestUnreliableCPU:
         assert cpu.stats.instructions_failed == 0
     
     def test_failure_rate_calculation(self):
-        """Test failure rate calculation in stats."""
+        """Test failure rate calculation in stats.
+
+        Verifies that the failure_rate property correctly computes
+        the ratio of failed instructions to total instructions executed.
+        """
         stats = CPUStats(instructions_executed=100, instructions_failed=10)
         assert stats.failure_rate == 0.1
     
     def test_failure_rate_zero_division(self):
-        """Test failure rate with zero executions."""
+        """Test failure rate with zero executions.
+
+        Verifies that failure_rate returns 0.0 when no instructions
+        have been executed, avoiding division by zero.
+        """
         stats = CPUStats()
         assert stats.failure_rate == 0.0

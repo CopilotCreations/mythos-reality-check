@@ -22,7 +22,12 @@ class CPUStats:
     
     @property
     def failure_rate(self) -> float:
-        """Calculate the actual failure rate."""
+        """Calculate the actual failure rate.
+        
+        Returns:
+            float: The ratio of failed instructions to total executed,
+                or 0.0 if no instructions have been executed.
+        """
         if self.instructions_executed == 0:
             return 0.0
         return self.instructions_failed / self.instructions_executed
@@ -42,7 +47,11 @@ class UnreliableCPU:
     _random: random.Random = field(default_factory=random.Random)
     
     def set_seed(self, seed: int) -> None:
-        """Set random seed for reproducible behavior."""
+        """Set random seed for reproducible behavior.
+        
+        Args:
+            seed: The seed value for the random number generator.
+        """
         self._random.seed(seed)
     
     def execute(self, instruction: Callable[..., Any], *args: Any, **kwargs: Any) -> tuple[InstructionResult, Any]:
@@ -79,7 +88,20 @@ class UnreliableCPU:
         return (InstructionResult.SUCCESS, result)
     
     def _corrupt_value(self, value: Any) -> Any:
-        """Corrupt a value in a type-appropriate way."""
+        """Corrupt a value in a type-appropriate way.
+        
+        Args:
+            value: The value to corrupt. Supports int, float, str, bool, and bytes.
+        
+        Returns:
+            Any: The corrupted value, modified based on its type:
+                - int: A single bit is flipped.
+                - float: Multiplied by a random factor near 1.0.
+                - str: A single character is replaced.
+                - bool: The value is inverted.
+                - bytes: A single byte is modified.
+                - Other types are returned unchanged.
+        """
         if isinstance(value, int):
             bit_to_flip = self._random.randint(0, 31)
             return value ^ (1 << bit_to_flip)
@@ -125,7 +147,12 @@ class UnreliableCPU:
         return (result_type, result)
     
     def get_health_report(self) -> dict[str, Any]:
-        """Generate a health report for the CPU."""
+        """Generate a health report for the CPU.
+        
+        Returns:
+            dict[str, Any]: A dictionary containing CPU health metrics including
+                component name, execution statistics, failure rates, and status.
+        """
         return {
             "component": "CPU",
             "instructions_executed": self.stats.instructions_executed,
@@ -138,5 +165,9 @@ class UnreliableCPU:
         }
     
     def reset_stats(self) -> None:
-        """Reset CPU statistics."""
+        """Reset CPU statistics.
+        
+        Replaces the current stats with a fresh CPUStats instance,
+        clearing all execution and failure counters.
+        """
         self.stats = CPUStats()

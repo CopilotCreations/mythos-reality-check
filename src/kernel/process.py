@@ -60,49 +60,79 @@ class Process:
     children_pids: list[str] = field(default_factory=list)
     
     def __post_init__(self) -> None:
+        """Initialize and validate process attributes after dataclass creation.
+
+        Clamps the priority value to be within the valid range of 1-10.
+        """
         if self.priority < 1:
             self.priority = 1
         elif self.priority > 10:
             self.priority = 10
     
     def set_ready(self) -> None:
-        """Mark process as ready to run."""
+        """Mark process as ready to run.
+
+        Transitions the process to READY state if currently in CREATED,
+        WAITING, or SLEEPING state. No-op for other states.
+        """
         if self.state in (ProcessState.CREATED, ProcessState.WAITING, ProcessState.SLEEPING):
             self.state = ProcessState.READY
     
     def set_running(self) -> None:
-        """Mark process as currently running."""
+        """Mark process as currently running.
+
+        Transitions the process to RUNNING state if currently READY.
+        Increments the context switch counter on successful transition.
+        """
         if self.state == ProcessState.READY:
             self.state = ProcessState.RUNNING
             self.stats.context_switches += 1
     
     def set_waiting(self) -> None:
-        """Mark process as waiting for I/O or resources."""
+        """Mark process as waiting for I/O or resources.
+
+        Transitions the process to WAITING state if currently RUNNING.
+        No-op for other states.
+        """
         if self.state == ProcessState.RUNNING:
             self.state = ProcessState.WAITING
     
     def set_sleeping(self) -> None:
-        """Mark process as sleeping."""
+        """Mark process as sleeping.
+
+        Transitions the process to SLEEPING state if currently RUNNING.
+        No-op for other states.
+        """
         if self.state == ProcessState.RUNNING:
             self.state = ProcessState.SLEEPING
     
     def set_terminated(self, return_value: Any = None) -> None:
-        """Mark process as terminated."""
+        """Mark process as terminated.
+
+        Args:
+            return_value: The final return value of the process execution.
+        """
         self.state = ProcessState.TERMINATED
         self.context.return_value = return_value
     
     def set_faulted(self, error: str) -> None:
-        """Mark process as faulted."""
+        """Mark process as faulted.
+
+        Args:
+            error: Description of the error that caused the fault.
+        """
         self.state = ProcessState.FAULTED
         self.context.error = error
         self.stats.faults_encountered += 1
     
     def recover_from_fault(self) -> bool:
-        """
-        Attempt to recover from a faulted state.
-        
+        """Attempt to recover from a faulted state.
+
+        Clears the error and transitions the process back to READY state
+        if currently in FAULTED state.
+
         Returns:
-            True if recovery was successful, False otherwise
+            bool: True if recovery was successful, False if process was not faulted.
         """
         if self.state != ProcessState.FAULTED:
             return False
@@ -113,30 +143,61 @@ class Process:
         return True
     
     def add_memory_allocation(self, address: int, size: int) -> None:
-        """Record a memory allocation for this process."""
+        """Record a memory allocation for this process.
+
+        Args:
+            address: The starting memory address of the allocation.
+            size: The size of the allocated memory block in bytes.
+        """
         self.memory_allocations.append((address, size))
     
     def remove_memory_allocation(self, address: int) -> Optional[tuple[int, int]]:
-        """Remove a memory allocation record."""
+        """Remove a memory allocation record.
+
+        Args:
+            address: The starting memory address of the allocation to remove.
+
+        Returns:
+            Optional[tuple[int, int]]: The removed allocation as (address, size)
+                tuple, or None if no allocation was found at the given address.
+        """
         for i, (addr, size) in enumerate(self.memory_allocations):
             if addr == address:
                 return self.memory_allocations.pop(i)
         return None
     
     def get_total_memory(self) -> int:
-        """Get total memory allocated to this process."""
+        """Get total memory allocated to this process.
+
+        Returns:
+            int: The sum of all memory allocation sizes in bytes.
+        """
         return sum(size for _, size in self.memory_allocations)
     
     def is_runnable(self) -> bool:
-        """Check if process can be scheduled to run."""
+        """Check if process can be scheduled to run.
+
+        Returns:
+            bool: True if process is in READY or RUNNING state.
+        """
         return self.state in (ProcessState.READY, ProcessState.RUNNING)
     
     def is_alive(self) -> bool:
-        """Check if process is still alive (not terminated or faulted)."""
+        """Check if process is still alive (not terminated or faulted).
+
+        Returns:
+            bool: True if process is not in TERMINATED or FAULTED state.
+        """
         return self.state not in (ProcessState.TERMINATED, ProcessState.FAULTED)
     
     def get_status_report(self) -> dict[str, Any]:
-        """Generate a status report for this process."""
+        """Generate a status report for this process.
+
+        Returns:
+            dict[str, Any]: A dictionary containing process information including
+                pid, name, state, priority, execution stats, memory usage,
+                parent pid, and children count.
+        """
         return {
             "pid": self.pid,
             "name": self.name,

@@ -23,7 +23,12 @@ class MemoryStats:
     
     @property
     def corruption_rate(self) -> float:
-        """Calculate actual corruption rate."""
+        """Calculate actual corruption rate.
+        
+        Returns:
+            The ratio of corruptions to total operations, or 0.0 if no
+            operations have been performed.
+        """
         total = self.reads + self.writes
         if total == 0:
             return 0.0
@@ -45,19 +50,44 @@ class CorruptibleMemory:
     _random: random.Random = field(default_factory=random.Random)
     
     def set_seed(self, seed: int) -> None:
-        """Set random seed for reproducible behavior."""
+        """Set random seed for reproducible behavior.
+        
+        Args:
+            seed: The seed value for the random number generator.
+        """
         self._random.seed(seed)
     
     def _validate_address(self, address: int) -> bool:
-        """Check if address is valid."""
+        """Check if address is valid.
+        
+        Args:
+            address: The memory address to validate.
+            
+        Returns:
+            True if address is within valid range, False otherwise.
+        """
         return 0 <= address < self.size
     
     def _should_corrupt(self) -> bool:
-        """Determine if corruption should occur."""
+        """Determine if corruption should occur.
+        
+        Returns:
+            True if corruption should occur based on configured rate,
+            False otherwise.
+        """
         return self._random.random() < self.corruption_rate
     
     def _corrupt_value(self, value: Any) -> Any:
-        """Corrupt a value in a type-appropriate way."""
+        """Corrupt a value in a type-appropriate way.
+        
+        Args:
+            value: The value to corrupt. Supports int, float, str, bool,
+                bytes, and list types.
+                
+        Returns:
+            The corrupted value. For unsupported types, returns the
+            original value unchanged.
+        """
         if isinstance(value, int):
             bit_to_flip = self._random.randint(0, 31)
             return value ^ (1 << bit_to_flip)
@@ -183,7 +213,12 @@ class CorruptibleMemory:
         return True
     
     def get_health_report(self) -> dict[str, Any]:
-        """Generate a health report for memory."""
+        """Generate a health report for memory.
+        
+        Returns:
+            A dictionary containing memory health metrics including size,
+            utilization, operation counts, corruption rates, and status.
+        """
         used = len(self._storage)
         return {
             "component": "Memory",
@@ -201,10 +236,17 @@ class CorruptibleMemory:
         }
     
     def reset_stats(self) -> None:
-        """Reset memory statistics."""
+        """Reset memory statistics.
+        
+        Clears all read, write, corruption, and error counters by
+        replacing the stats object with a fresh MemoryStats instance.
+        """
         self.stats = MemoryStats()
     
     def clear(self) -> None:
-        """Clear all memory contents."""
+        """Clear all memory contents.
+        
+        Removes all stored values and resets all statistics counters.
+        """
         self._storage.clear()
         self.reset_stats()

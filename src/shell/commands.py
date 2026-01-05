@@ -52,7 +52,14 @@ class CommandRegistry:
             self._aliases[alias] = name
     
     def get(self, name: str) -> Optional[Command]:
-        """Get a command by name or alias."""
+        """Get a command by name or alias.
+        
+        Args:
+            name: Command name or alias to look up.
+            
+        Returns:
+            The Command if found, None otherwise.
+        """
         if name in self._commands:
             return self._commands[name]
         if name in self._aliases:
@@ -60,7 +67,11 @@ class CommandRegistry:
         return None
     
     def list_commands(self) -> list[Command]:
-        """Get all registered commands."""
+        """Get all registered commands.
+        
+        Returns:
+            List of all registered Command objects.
+        """
         return list(self._commands.values())
     
     def get_help(self, command_name: Optional[str] = None) -> str:
@@ -101,6 +112,14 @@ def create_builtin_commands(shell: Any) -> CommandRegistry:
     registry = CommandRegistry()
     
     def cmd_help(args: list[str]) -> str:
+        """Display help information for commands.
+        
+        Args:
+            args: Optional list containing a command name to get help for.
+            
+        Returns:
+            Help text for the specified command or all commands.
+        """
         if args:
             return registry.get_help(args[0])
         return registry.get_help()
@@ -114,6 +133,14 @@ def create_builtin_commands(shell: Any) -> CommandRegistry:
     )
     
     def cmd_status(args: list[str]) -> str:
+        """Display system status including hardware and kernel health.
+        
+        Args:
+            args: Unused command arguments.
+            
+        Returns:
+            Formatted system status report.
+        """
         health = shell.syscalls.get_health()
         if health.result.value != 0:
             return f"Error: {health.error_message}"
@@ -153,6 +180,14 @@ def create_builtin_commands(shell: Any) -> CommandRegistry:
     )
     
     def cmd_ps(args: list[str]) -> str:
+        """List all running processes.
+        
+        Args:
+            args: Unused command arguments.
+            
+        Returns:
+            Formatted table of processes with PID, name, state, priority, and CPU time.
+        """
         result = shell.syscalls.list_processes()
         if result.result.value != 0:
             return f"Error: {result.error_message}"
@@ -179,6 +214,14 @@ def create_builtin_commands(shell: Any) -> CommandRegistry:
     )
     
     def cmd_spawn(args: list[str]) -> str:
+        """Spawn a new task process.
+        
+        Args:
+            args: List containing task name and optional priority (default 5).
+            
+        Returns:
+            Success message with PID or error message.
+        """
         if not args:
             return "Usage: spawn <task_name> [priority]"
         
@@ -203,6 +246,14 @@ def create_builtin_commands(shell: Any) -> CommandRegistry:
     )
     
     def cmd_run(args: list[str]) -> str:
+        """Run a safe Python expression in a sandboxed environment.
+        
+        Args:
+            args: List of strings forming the expression to evaluate.
+            
+        Returns:
+            The result of the expression or an error message.
+        """
         if not args:
             return "Usage: run <expression>"
         
@@ -240,6 +291,14 @@ def create_builtin_commands(shell: Any) -> CommandRegistry:
     )
     
     def cmd_mem(args: list[str]) -> str:
+        """Perform memory operations (read, write, alloc, free).
+        
+        Args:
+            args: Subcommand and arguments. Empty shows memory status.
+            
+        Returns:
+            Memory status or operation result.
+        """
         if not args:
             health = shell.syscalls.get_health()
             mem = health.value["hardware"]["memory"]
@@ -307,6 +366,14 @@ def create_builtin_commands(shell: Any) -> CommandRegistry:
     )
     
     def cmd_sleep(args: list[str]) -> str:
+        """Sleep for a specified duration and report clock drift.
+        
+        Args:
+            args: List containing the number of seconds to sleep.
+            
+        Returns:
+            Report showing requested time, actual time, and drift.
+        """
         if not args:
             return "Usage: sleep <seconds>"
         
@@ -332,6 +399,14 @@ def create_builtin_commands(shell: Any) -> CommandRegistry:
     )
     
     def cmd_time(args: list[str]) -> str:
+        """Get the current system time.
+        
+        Args:
+            args: Unused command arguments.
+            
+        Returns:
+            Current system time in seconds.
+        """
         result = shell.syscalls.get_time()
         return f"System time: {result.value:.6f}"
     
@@ -344,6 +419,14 @@ def create_builtin_commands(shell: Any) -> CommandRegistry:
     )
     
     def cmd_logs(args: list[str]) -> str:
+        """View kernel logs with optional filtering.
+        
+        Args:
+            args: Optional flags: -l level, -c component, -n limit.
+            
+        Returns:
+            Formatted log entries or error message.
+        """
         level = None
         component = None
         limit = 20
@@ -386,6 +469,14 @@ def create_builtin_commands(shell: Any) -> CommandRegistry:
     )
     
     def cmd_reality(args: list[str]) -> str:
+        """View reality failure logs from unreliable hardware.
+        
+        Args:
+            args: Optional list containing the number of entries to show (default 20).
+            
+        Returns:
+            Formatted reality failure report or status message.
+        """
         limit = int(args[0]) if args else 20
         result = shell.syscalls.get_reality_failures(limit)
         
@@ -415,6 +506,14 @@ def create_builtin_commands(shell: Any) -> CommandRegistry:
     )
     
     def cmd_kill(args: list[str]) -> str:
+        """Terminate a process by PID.
+        
+        Args:
+            args: List containing the process ID to terminate.
+            
+        Returns:
+            Confirmation message or error.
+        """
         if not args:
             return "Usage: kill <pid>"
         
@@ -435,6 +534,14 @@ def create_builtin_commands(shell: Any) -> CommandRegistry:
     )
     
     def cmd_clear(args: list[str]) -> str:
+        """Clear the terminal screen.
+        
+        Args:
+            args: Unused command arguments.
+            
+        Returns:
+            ANSI escape sequence to clear screen.
+        """
         return "\033[2J\033[H"
     
     registry.register(
@@ -446,6 +553,14 @@ def create_builtin_commands(shell: Any) -> CommandRegistry:
     )
     
     def cmd_exit(args: list[str]) -> str:
+        """Exit the MythOS shell.
+        
+        Args:
+            args: Unused command arguments.
+            
+        Returns:
+            Farewell message.
+        """
         shell.running = False
         return "Goodbye. May your reality remain uncorrupted."
     
@@ -458,6 +573,14 @@ def create_builtin_commands(shell: Any) -> CommandRegistry:
     )
     
     def cmd_about(args: list[str]) -> str:
+        """Display information about MythOS.
+        
+        Args:
+            args: Unused command arguments.
+            
+        Returns:
+            ASCII art banner with MythOS description.
+        """
         return textwrap.dedent("""
         ╔═══════════════════════════════════════════════════════════╗
         ║                         MythOS                            ║

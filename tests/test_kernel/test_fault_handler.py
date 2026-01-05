@@ -11,14 +11,23 @@ class TestFaultHandler:
     """Test cases for FaultHandler class."""
     
     def test_fault_handler_creation(self):
-        """Test fault handler creation with defaults."""
+        """Test fault handler creation with defaults.
+        
+        Verifies that a newly created FaultHandler has the expected default
+        configuration values including max_retries and initial fault count.
+        """
         handler = FaultHandler()
         
         assert handler.max_retries == 3
         assert handler.stats.faults_detected == 0
     
     def test_detect_fault(self):
-        """Test detecting a fault."""
+        """Test detecting a fault.
+        
+        Verifies that the fault handler correctly records fault information
+        including type, component, description, and process PID, and updates
+        the fault detection statistics.
+        """
         handler = FaultHandler()
         
         record = handler.detect_fault(
@@ -35,7 +44,11 @@ class TestFaultHandler:
         assert handler.stats.faults_detected == 1
     
     def test_detect_multiple_faults(self):
-        """Test detecting multiple faults."""
+        """Test detecting multiple faults.
+        
+        Verifies that the fault handler correctly tracks multiple fault
+        detections and maintains an accurate history of all detected faults.
+        """
         handler = FaultHandler()
         
         for i in range(5):
@@ -49,7 +62,11 @@ class TestFaultHandler:
         assert len(handler._fault_history) == 5
     
     def test_attempt_recovery_retry(self):
-        """Test recovery with retry strategy."""
+        """Test recovery with retry strategy.
+        
+        Verifies that attempting recovery with the RETRY strategy succeeds,
+        marks the fault as recovered, and increments the retry counter.
+        """
         handler = FaultHandler()
         record = handler.detect_fault(
             FaultType.CPU_SILENT_FAILURE,
@@ -65,7 +82,11 @@ class TestFaultHandler:
         assert handler.stats.retries_attempted == 1
     
     def test_attempt_recovery_terminate(self):
-        """Test recovery with terminate strategy."""
+        """Test recovery with terminate strategy.
+        
+        Verifies that attempting recovery with the TERMINATE strategy returns
+        failure and increments the process termination counter.
+        """
         handler = FaultHandler()
         record = handler.detect_fault(
             FaultType.MEMORY_ADDRESS_ERROR,
@@ -79,7 +100,13 @@ class TestFaultHandler:
         assert handler.stats.processes_terminated == 1
     
     def test_attempt_recovery_auto_select_strategy(self):
-        """Test automatic strategy selection."""
+        """Test automatic strategy selection.
+        
+        Verifies that when no recovery strategy is specified, the fault handler
+        automatically selects an appropriate strategy based on the fault type:
+        RETRY for CPU faults, ROLLBACK for memory faults, and IGNORE for clock
+        anomalies.
+        """
         handler = FaultHandler()
         
         cpu_fault = handler.detect_fault(
@@ -107,7 +134,12 @@ class TestFaultHandler:
         assert clock_fault.recovery_strategy == RecoveryStrategy.IGNORE
     
     def test_custom_recovery_handler(self):
-        """Test registering custom recovery handler."""
+        """Test registering custom recovery handler.
+        
+        Verifies that custom recovery handlers can be registered for specific
+        fault types and are correctly invoked when recovery is attempted for
+        matching faults.
+        """
         handler = FaultHandler()
         
         custom_called = [False]
@@ -129,7 +161,11 @@ class TestFaultHandler:
         assert record.recovered == True
     
     def test_get_fault_history(self):
-        """Test getting fault history."""
+        """Test getting fault history.
+        
+        Verifies that fault history can be retrieved with optional filtering
+        by fault type or component name.
+        """
         handler = FaultHandler()
         
         handler.detect_fault(FaultType.CPU_SILENT_FAILURE, "CPU", "Error 1")
@@ -146,7 +182,11 @@ class TestFaultHandler:
         assert len(mem_faults) == 1
     
     def test_get_recent_faults(self):
-        """Test getting recent faults."""
+        """Test getting recent faults.
+        
+        Verifies that the most recent faults can be retrieved up to a
+        specified limit.
+        """
         handler = FaultHandler()
         
         for i in range(10):
@@ -156,7 +196,11 @@ class TestFaultHandler:
         assert len(recent) == 5
     
     def test_get_unrecovered_faults(self):
-        """Test getting unrecovered faults."""
+        """Test getting unrecovered faults.
+        
+        Verifies that faults which have not been successfully recovered can
+        be retrieved separately from those that have been recovered.
+        """
         handler = FaultHandler()
         
         f1 = handler.detect_fault(FaultType.CPU_SILENT_FAILURE, "CPU", "Error 1")
@@ -169,7 +213,11 @@ class TestFaultHandler:
         assert unrecovered[0] == f2
     
     def test_get_fault_rate(self):
-        """Test getting fault counts by type."""
+        """Test getting fault counts by type.
+        
+        Verifies that the fault handler correctly tracks and reports the
+        number of faults detected for each fault type.
+        """
         handler = FaultHandler()
         
         handler.detect_fault(FaultType.CPU_SILENT_FAILURE, "CPU", "1")
@@ -182,7 +230,11 @@ class TestFaultHandler:
         assert rates[FaultType.MEMORY_CORRUPTION] == 1
     
     def test_clear_history(self):
-        """Test clearing fault history."""
+        """Test clearing fault history.
+        
+        Verifies that the fault history can be cleared, removing all
+        previously recorded fault records.
+        """
         handler = FaultHandler()
         
         for i in range(5):
@@ -193,7 +245,12 @@ class TestFaultHandler:
         assert len(handler._fault_history) == 0
     
     def test_get_status_report(self):
-        """Test status report generation."""
+        """Test status report generation.
+        
+        Verifies that the status report includes key metrics such as total
+        faults detected, faults recovered, recovery rate, and breakdown by
+        fault type.
+        """
         handler = FaultHandler()
         
         f1 = handler.detect_fault(FaultType.CPU_SILENT_FAILURE, "CPU", "1")
@@ -208,7 +265,11 @@ class TestFaultHandler:
         assert "faults_by_type" in report
     
     def test_history_limit(self):
-        """Test that history is limited to max size."""
+        """Test that history is limited to max size.
+        
+        Verifies that the fault history respects the configured maximum size
+        limit and discards older entries when the limit is exceeded.
+        """
         handler = FaultHandler(max_fault_history=10)
         
         for i in range(20):
@@ -221,7 +282,12 @@ class TestFaultRecord:
     """Test cases for FaultRecord."""
     
     def test_fault_record_creation(self):
-        """Test creating a fault record."""
+        """Test creating a fault record.
+        
+        Verifies that a FaultRecord is correctly initialized with the provided
+        fault type, timestamp, component, and description, and has appropriate
+        default values for recovered status and recovery strategy.
+        """
         record = FaultRecord(
             fault_type=FaultType.CPU_CORRUPTION,
             timestamp=datetime.now(),

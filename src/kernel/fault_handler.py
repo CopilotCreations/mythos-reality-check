@@ -156,7 +156,14 @@ class FaultHandler:
         return success
     
     def _select_recovery_strategy(self, fault_record: FaultRecord) -> RecoveryStrategy:
-        """Select an appropriate recovery strategy based on fault type."""
+        """Select an appropriate recovery strategy based on fault type.
+        
+        Args:
+            fault_record: The fault record to select a strategy for.
+            
+        Returns:
+            The recommended recovery strategy for the fault type.
+        """
         strategy_map = {
             FaultType.CPU_SILENT_FAILURE: RecoveryStrategy.RETRY,
             FaultType.CPU_CORRUPTION: RecoveryStrategy.RETRY,
@@ -173,7 +180,15 @@ class FaultHandler:
         fault_record: FaultRecord,
         strategy: RecoveryStrategy
     ) -> bool:
-        """Execute a recovery strategy."""
+        """Execute a recovery strategy.
+        
+        Args:
+            fault_record: The fault record to recover from.
+            strategy: The recovery strategy to execute.
+            
+        Returns:
+            True if the strategy was executed successfully, False otherwise.
+        """
         if strategy == RecoveryStrategy.RETRY:
             self.stats.retries_attempted += 1
             fault_record.recovery_details = "Marked for retry"
@@ -226,11 +241,22 @@ class FaultHandler:
         return records[-limit:]
     
     def get_recent_faults(self, count: int = 10) -> list[FaultRecord]:
-        """Get the most recent faults."""
+        """Get the most recent faults.
+        
+        Args:
+            count: Maximum number of recent faults to return.
+            
+        Returns:
+            List of the most recent fault records.
+        """
         return self._fault_history[-count:]
     
     def get_unrecovered_faults(self) -> list[FaultRecord]:
-        """Get all faults that have not been recovered."""
+        """Get all faults that have not been recovered.
+        
+        Returns:
+            List of fault records that remain unrecovered.
+        """
         return [r for r in self._fault_history if not r.recovered]
     
     def get_fault_rate(self, component: Optional[str] = None) -> dict[FaultType, int]:
@@ -254,11 +280,19 @@ class FaultHandler:
         return counts
     
     def clear_history(self) -> None:
-        """Clear fault history."""
+        """Clear fault history.
+        
+        Removes all fault records from the history.
+        """
         self._fault_history.clear()
     
     def get_status_report(self) -> dict[str, Any]:
-        """Generate a status report for the fault handler."""
+        """Generate a status report for the fault handler.
+        
+        Returns:
+            Dictionary containing fault statistics including detection counts,
+            recovery rates, and fault type breakdowns.
+        """
         fault_counts = self.get_fault_rate()
         
         return {

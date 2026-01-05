@@ -15,7 +15,14 @@ from src.hardware import HardwareManager
 
 
 def main() -> int:
-    """Main entry point for MythOS."""
+    """Main entry point for MythOS.
+
+    Parses command-line arguments and starts MythOS in one of three modes:
+    single command execution, script execution, or interactive shell.
+
+    Returns:
+        int: Exit code (0 for success, 1 for error).
+    """
     parser = argparse.ArgumentParser(
         description="MythOS - An OS for Unreliable Hardware",
         formatter_class=argparse.RawDescriptionHelpFormatter,

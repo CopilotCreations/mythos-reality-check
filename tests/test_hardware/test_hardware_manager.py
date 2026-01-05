@@ -8,7 +8,11 @@ class TestHardwareManager:
     """Test cases for HardwareManager class."""
     
     def test_hardware_manager_creation(self):
-        """Test hardware manager is created with all components."""
+        """Test hardware manager is created with all components.
+
+        Verifies that a new HardwareManager instance contains properly
+        initialized CPU, Memory, and Clock components of the expected types.
+        """
         hw = HardwareManager()
         
         assert isinstance(hw.cpu, UnreliableCPU)
@@ -16,7 +20,11 @@ class TestHardwareManager:
         assert isinstance(hw.clock, DriftingClock)
     
     def test_set_seed_all_components(self):
-        """Test setting seed affects all components."""
+        """Test setting seed affects all components.
+
+        Verifies that setting the same seed on two HardwareManager instances
+        produces deterministic and reproducible behavior across all components.
+        """
         hw1 = HardwareManager()
         hw1.set_seed(42)
         
@@ -32,7 +40,11 @@ class TestHardwareManager:
         assert results1 == results2
     
     def test_get_full_health_report(self):
-        """Test comprehensive health report."""
+        """Test comprehensive health report.
+
+        Verifies that the health report contains all expected sections
+        including overall status, individual component reports, and summary.
+        """
         hw = HardwareManager()
         
         hw.cpu.stats.instructions_executed = 100
@@ -48,7 +60,11 @@ class TestHardwareManager:
         assert "summary" in report
     
     def test_reset_all_stats(self):
-        """Test resetting all component stats."""
+        """Test resetting all component stats.
+
+        Verifies that calling reset_all_stats() zeroes out the statistics
+        counters for CPU, Memory, and Clock components.
+        """
         hw = HardwareManager()
         
         hw.cpu.stats.instructions_executed = 100
@@ -62,7 +78,11 @@ class TestHardwareManager:
         assert hw.clock.stats.time_queries == 0
     
     def test_recalibrate_clock(self):
-        """Test clock recalibration through manager."""
+        """Test clock recalibration through manager.
+
+        Verifies that recalibrate_clock() resets the accumulated drift
+        on the clock component back to zero.
+        """
         hw = HardwareManager()
         hw.clock._accumulated_drift = 100.0
         
@@ -71,7 +91,11 @@ class TestHardwareManager:
         assert hw.clock._accumulated_drift == 0.0
     
     def test_clear_memory(self):
-        """Test memory clearing through manager."""
+        """Test memory clearing through manager.
+
+        Verifies that clear_memory() removes all stored data from the
+        memory component, causing subsequent reads to return None.
+        """
         hw = HardwareManager()
         hw.memory.corruption_rate = 0.0
         
